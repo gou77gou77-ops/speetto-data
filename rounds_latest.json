@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "generatedAt": "2026-11-30T21:11:43+09:00",
+ "generatedAt": "2026-12-01T09:00:20+09:00",
  "stockDate": "2026-11-27",
  "rounds": [
   {
@@ -108,7 +108,7 @@
    "product": "SP2000",
    "round": 69,
    "price": 2000,
-   "status": "endgame",
+   "status": "ended",
    "stockRate": 99,
    "stockDate": "2026-11-27",
    "issued": 50000000,
@@ -131,7 +131,7 @@
    "index": null,
    "score": null,
    "grade": null,
-   "lowStock": true,
+   "lowStock": false,
    "saleStartDate": "2026-07-03",
    "saleEndDate": "2026-11-30",
    "payEndDate": "2027-11-30",
@@ -1151,7 +1151,7 @@
    "product": "SP1000",
    "round": 110,
    "price": 1000,
-   "status": "active",
+   "status": "ended",
    "stockRate": 92,
    "stockDate": "2026-11-27",
    "issued": 60000000,
@@ -1171,8 +1171,8 @@
      "asOf": "2026-11-27"
     }
    ],
-   "index": 0.174,
-   "score": 8.7,
+   "index": null,
+   "score": null,
    "grade": "notRecommended",
    "lowStock": false,
    "saleStartDate": "2026-08-21",
