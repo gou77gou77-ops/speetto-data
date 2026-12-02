@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "generatedAt": "2026-12-02T09:00:17+09:00",
+ "generatedAt": "2026-12-02T18:00:15+09:00",
  "stockDate": "2026-11-27",
  "rounds": [
   {
@@ -1092,8 +1092,8 @@
      "rank": 1,
      "amount": 500000000,
      "total": 11,
-     "remaining": 7,
-     "asOf": "2026-11-20"
+     "remaining": 6,
+     "asOf": "2026-12-02"
     },
     {
      "rank": 2,
@@ -1103,8 +1103,8 @@
      "asOf": "2026-11-27"
     }
    ],
-   "index": 1.879,
-   "score": 72.0,
+   "index": 1.662,
+   "score": 66.6,
    "grade": "good",
    "lowStock": false,
    "saleStartDate": "2026-10-23",
@@ -1117,6 +1117,14 @@
      "address": "경기 성남시 분당구 성남대로 51 143호",
      "lat": 37.340505,
      "lng": 127.108091,
+     "inStoreList": true
+    },
+    {
+     "storeId": "14110474",
+     "name": "행운로또",
+     "address": "경기 하남시 미사강변중앙로 164 101호",
+     "lat": 37.561512,
+     "lng": 127.191131,
      "inStoreList": true
     },
     {
