@@ -3,7 +3,7 @@
  "id": 5785,
  "product": "SP2000",
  "round": 69,
- "updatedAt": "2026-12-02T18:00:15+09:00",
+ "updatedAt": "2026-12-03T21:08:55+09:00",
  "entries": [
   {
    "date": "2026-11-26",
@@ -55,6 +55,14 @@
   },
   {
    "date": "2026-12-02",
+   "status": "ended",
+   "score": null,
+   "stockRate": 99,
+   "rank1Remaining": 1,
+   "rank2Remaining": 3
+  },
+  {
+   "date": "2026-12-03",
    "status": "ended",
    "score": null,
    "stockRate": 99,

@@ -3,7 +3,7 @@
  "id": 2231,
  "product": "SP500",
  "round": 48,
- "updatedAt": "2026-12-02T18:00:15+09:00",
+ "updatedAt": "2026-12-03T21:08:55+09:00",
  "entries": [
   {
    "date": "2026-11-26",
@@ -55,6 +55,14 @@
   },
   {
    "date": "2026-12-02",
+   "status": "active",
+   "score": 64.6,
+   "stockRate": 63,
+   "rank1Remaining": 3,
+   "rank2Remaining": 45
+  },
+  {
+   "date": "2026-12-03",
    "status": "active",
    "score": 64.6,
    "stockRate": 63,
