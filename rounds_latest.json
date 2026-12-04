@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "generatedAt": "2026-12-04T09:09:03+09:00",
+ "generatedAt": "2026-12-04T18:01:13+09:00",
  "stockDate": "2026-12-04",
  "rounds": [
   {
@@ -1092,8 +1092,8 @@
      "rank": 1,
      "amount": 500000000,
      "total": 11,
-     "remaining": 5,
-     "asOf": "2026-12-03"
+     "remaining": 4,
+     "asOf": "2026-12-04"
     },
     {
      "rank": 2,
@@ -1103,8 +1103,8 @@
      "asOf": "2026-12-04"
     }
    ],
-   "index": 2.033,
-   "score": 75.8,
+   "index": 1.717,
+   "score": 67.9,
    "grade": "good",
    "lowStock": false,
    "saleStartDate": "2026-10-23",
@@ -1117,6 +1117,14 @@
      "address": "경기 성남시 분당구 성남대로 51 143호",
      "lat": 37.340505,
      "lng": 127.108091,
+     "inStoreList": true
+    },
+    {
+     "storeId": "14190085",
+     "name": "탑드림",
+     "address": "경기 성남시 분당구 돌마로 68 1동 1층 114호",
+     "lat": 37.349638,
+     "lng": 127.10956,
      "inStoreList": true
     },
     {
