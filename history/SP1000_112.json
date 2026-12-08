@@ -3,7 +3,7 @@
  "id": 6424,
  "product": "SP1000",
  "round": 112,
- "updatedAt": "2026-12-07T19:58:25+09:00",
+ "updatedAt": "2026-12-08T09:00:19+09:00",
  "entries": [
   {
    "date": "2026-11-26",
@@ -95,6 +95,14 @@
   },
   {
    "date": "2026-12-07",
+   "status": "active",
+   "score": 54.1,
+   "stockRate": 14,
+   "rank1Remaining": 12,
+   "rank2Remaining": 60
+  },
+  {
+   "date": "2026-12-08",
    "status": "active",
    "score": 54.1,
    "stockRate": 14,
