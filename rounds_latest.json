@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "generatedAt": "2026-12-11T09:00:21+09:00",
+ "generatedAt": "2026-12-11T18:00:15+09:00",
  "stockDate": "2026-12-11",
  "rounds": [
   {
@@ -1042,6 +1042,41 @@
     }
    ],
    "historyUrl": null
+  },
+  {
+   "id": 6805,
+   "product": "SP1000",
+   "round": 114,
+   "price": 1000,
+   "status": "active",
+   "stockRate": 0,
+   "stockDate": "2026-12-11",
+   "issued": 60000000,
+   "prizes": [
+    {
+     "rank": 1,
+     "amount": 500000000,
+     "total": 12,
+     "remaining": 12,
+     "asOf": "2026-12-11"
+    },
+    {
+     "rank": 2,
+     "amount": 20000000,
+     "total": 60,
+     "remaining": 60,
+     "asOf": "2026-12-11"
+    }
+   ],
+   "index": 1.0,
+   "score": 50.0,
+   "grade": "normal",
+   "lowStock": false,
+   "saleStartDate": "2026-12-11",
+   "saleEndDate": "2027-04-30",
+   "payEndDate": "2028-04-30",
+   "winners": [],
+   "historyUrl": "history/SP1000_114.json"
   },
   {
    "id": 6424,
