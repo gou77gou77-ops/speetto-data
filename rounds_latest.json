@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
- "generatedAt": "2026-12-10T09:00:13+09:00",
- "stockDate": "2026-12-04",
+ "generatedAt": "2026-12-11T09:00:21+09:00",
+ "stockDate": "2026-12-11",
  "rounds": [
   {
    "id": 5808,
@@ -9,8 +9,8 @@
    "round": 70,
    "price": 2000,
    "status": "active",
-   "stockRate": 76,
-   "stockDate": "2026-12-04",
+   "stockRate": 79,
+   "stockDate": "2026-12-11",
    "issued": 40000000,
    "prizes": [
     {
@@ -24,12 +24,12 @@
      "rank": 2,
      "amount": 100000000,
      "total": 24,
-     "remaining": 13,
-     "asOf": "2026-11-30"
+     "remaining": 11,
+     "asOf": "2026-12-10"
     }
    ],
-   "index": 0.521,
-   "score": 26.0,
+   "index": 0.504,
+   "score": 25.2,
    "grade": "notRecommended",
    "lowStock": false,
    "saleStartDate": "2026-09-23",
@@ -1048,9 +1048,9 @@
    "product": "SP1000",
    "round": 112,
    "price": 1000,
-   "status": "active",
-   "stockRate": 14,
-   "stockDate": "2026-12-04",
+   "status": "ended",
+   "stockRate": 18,
+   "stockDate": "2026-12-11",
    "issued": 60000000,
    "prizes": [
     {
@@ -1065,16 +1065,16 @@
      "amount": 20000000,
      "total": 60,
      "remaining": 60,
-     "asOf": "2026-12-04"
+     "asOf": "2026-12-11"
     }
    ],
-   "index": 1.082,
-   "score": 52.1,
-   "grade": "normal",
+   "index": null,
+   "score": null,
+   "grade": null,
    "lowStock": false,
    "saleStartDate": "2026-11-20",
-   "saleEndDate": "2026-12-31",
-   "payEndDate": "2027-12-31",
+   "saleEndDate": "2026-12-08",
+   "payEndDate": "2027-12-08",
    "winners": [
     {
      "storeId": "11140707",
@@ -1092,9 +1092,9 @@
    "product": "SP1000",
    "round": 111,
    "price": 1000,
-   "status": "active",
-   "stockRate": 76,
-   "stockDate": "2026-12-04",
+   "status": "endgame",
+   "stockRate": 96,
+   "stockDate": "2026-12-11",
    "issued": 55000000,
    "prizes": [
     {
@@ -1108,14 +1108,14 @@
      "rank": 2,
      "amount": 20000000,
      "total": 55,
-     "remaining": 36,
-     "asOf": "2026-12-04"
+     "remaining": 25,
+     "asOf": "2026-12-11"
     }
    ],
-   "index": 1.717,
-   "score": 67.9,
-   "grade": "good",
-   "lowStock": false,
+   "index": null,
+   "score": null,
+   "grade": null,
+   "lowStock": true,
    "saleStartDate": "2026-10-23",
    "saleEndDate": "2026-12-31",
    "payEndDate": "2027-12-31",
@@ -3545,8 +3545,8 @@
    "round": 48,
    "price": 500,
    "status": "active",
-   "stockRate": 64,
-   "stockDate": "2026-12-04",
+   "stockRate": 65,
+   "stockDate": "2026-12-11",
    "issued": 20000000,
    "prizes": [
     {
@@ -3560,12 +3560,12 @@
      "rank": 2,
      "amount": 1000000,
      "total": 100,
-     "remaining": 45,
-     "asOf": "2026-12-04"
+     "remaining": 44,
+     "asOf": "2026-12-11"
     }
    ],
-   "index": 1.629,
-   "score": 65.7,
+   "index": 1.673,
+   "score": 66.8,
    "grade": "good",
    "lowStock": false,
    "saleStartDate": "2025-12-29",
