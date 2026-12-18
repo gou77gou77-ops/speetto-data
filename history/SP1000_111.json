@@ -3,7 +3,7 @@
  "id": 6075,
  "product": "SP1000",
  "round": 111,
- "updatedAt": "2026-12-17T18:00:12+09:00",
+ "updatedAt": "2026-12-18T09:00:39+09:00",
  "entries": [
   {
    "date": "2026-11-26",
@@ -172,6 +172,14 @@
    "stockRate": 96,
    "rank1Remaining": 2,
    "rank2Remaining": 25
+  },
+  {
+   "date": "2026-12-18",
+   "status": "endgame",
+   "score": null,
+   "stockRate": 100,
+   "rank1Remaining": 2,
+   "rank2Remaining": 16
   }
  ]
 }
