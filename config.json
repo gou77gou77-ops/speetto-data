@@ -1,6 +1,6 @@
 {
-  "tileUrl": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  "tileAttribution": "© OpenStreetMap contributors",
-  "minAppVersion": "1.0.0",
-  "noticeMessage": null
+ "tileUrl": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+ "tileAttribution": "© OpenStreetMap contributors",
+ "minAppVersion": "1.0.0",
+ "noticeMessage": "데이터 갱신이 지연되고 있어요. 최신 정보는 동행복권에서 확인해 주세요."
 }
