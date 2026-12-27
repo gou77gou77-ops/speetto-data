@@ -26,7 +26,7 @@ jobs:
     env:
       # 연락처는 Secret: 공개 로그에 *** 로만 보인다. Variable에 넣지 않는다
       COLLECTOR_CONTACT: ${{ secrets.COLLECTOR_CONTACT }}
-      # 요청 간격(초). 비우면 GitHub 러너 3초, 내 PC 1초
+      # 요청 간격(초). 비우면 코드 기본값(rounds 3초, stores 5초)
       COLLECTOR_INTERVAL: ${{ vars.COLLECTOR_INTERVAL }}
       PYTHONUNBUFFERED: "1"
       PYTHONIOENCODING: utf-8
@@ -57,8 +57,8 @@ jobs:
           JUSO_COORD_API_KEY: ${{ secrets.JUSO_COORD_API_KEY }}
         run: python -u -m collector.rounds --stores out/stores.json --out out/rounds_latest.json
 
-      - name: config.json 복사
-        run: cp public/config.json out/config.json
+      - name: config.json 만들기 (갱신 지연 안내 포함)
+        run: python -m collector.notice --pages out
 
       - name: gh-pages에 올리기
         working-directory: out

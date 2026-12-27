@@ -11,16 +11,19 @@ import tempfile
 import unittest
 import urllib.error
 from contextlib import redirect_stdout
+from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from collector import check, dhlottery, history, rounds, stores, verify  # noqa: E402
+from collector import check, dhlottery, history, interval, notice, rounds, stores, stores_due, verify  # noqa: E402
+from collector.stores_state import StoresState  # noqa: E402
 from collector.contract import ContractError, validate_history, validate_rounds, validate_stores  # noqa: E402
 from collector.dhlottery import BlockedError, Client, CollectError, FormatChangedError  # noqa: E402
 from collector.geo import road_address_core, road_key, utmk_to_wgs84, valid_coord, wgs84_to_utmk  # noqa: E402
 from collector.juso import Geocoder  # noqa: E402
+from collector.output import KST  # noqa: E402
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -204,16 +207,20 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(len(op.calls), 3)
         self.assertEqual(slept, [5, 10])
 
-    def test_default_interval(self):
-        self.assertEqual(dhlottery.default_interval({"RUNNER_ENVIRONMENT": "github-hosted"}), 3.0)
-        self.assertEqual(dhlottery.default_interval({"RUNNER_ENVIRONMENT": "self-hosted"}), 1.0)
-        self.assertEqual(dhlottery.default_interval({}), 1.0)
-        self.assertEqual(dhlottery.default_interval(
-            {"RUNNER_ENVIRONMENT": "github-hosted", "COLLECTOR_INTERVAL": "5"}), 5.0)
-        with self.assertRaises(ValueError):
-            dhlottery.default_interval({"COLLECTOR_INTERVAL": "0.5"})
-        with self.assertRaises(ValueError):
-            dhlottery.default_interval({"COLLECTOR_INTERVAL": "abc"})
+    def test_interval_defaults_do_not_need_env(self):
+        self.assertEqual(dhlottery.interval_for("rounds", {}), (3.0, "코드 기본값"))
+        self.assertEqual(dhlottery.interval_for("stores", {}), (5.0, "코드 기본값"))
+        with mock.patch.dict("os.environ", {"COLLECTOR_INTERVAL": ""}):
+            self.assertEqual(Client(kind="stores").min_interval, 5.0)
+            self.assertEqual(Client(kind="rounds").min_interval, 3.0)
+
+    def test_interval_under_1s_is_refused(self):
+        self.assertEqual(dhlottery.interval_for("stores", {"COLLECTOR_INTERVAL": "7"}), (7.0, "COLLECTOR_INTERVAL"))
+        for bad in ("0.5", "0", "-3", "abc", "nan"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                dhlottery.interval_for("stores", {"COLLECTOR_INTERVAL": bad})
+            with mock.patch.dict("os.environ", {"COLLECTOR_INTERVAL": bad}), redirect_stdout(io.StringIO()):
+                self.assertEqual(interval.main(["--mode", "stores"]), interval.REFUSED)
 
     def test_transient_error_then_success(self):
         c = fake_client(urllib.error.URLError(ConnectionResetError()), _Res('{"data": 1}'))
@@ -282,6 +289,20 @@ class CheckTest(unittest.TestCase):
         self.assertIn("::error title=접속 차단::", out)
         self.assertIn("기존 JSON은 바꾸지 않았습니다", out)
         self.assertIn("self-hosted", out)
+
+    def test_three_timeouts_stop_for_today(self):
+        op = opener_returning(*[urllib.error.URLError(socket.timeout())] * 9)
+        made = {}
+
+        def make(**kw):
+            made["client"] = Client(opener=op, sleep=lambda s: None, log=lambda m: None, **kw)
+            return made["client"]
+
+        with mock.patch.object(check, "Client", make), redirect_stdout(io.StringIO()) as buf:
+            code = check.main(["--target", "stores"])
+        self.assertEqual(code, dhlottery.EXIT_BLOCKED_TODAY)
+        self.assertEqual(made["client"].request_count, 3)
+        self.assertIn("3번 연속 시간 초과", buf.getvalue())
 
     def test_format_changed(self):
         code, out = self.run_check(fake_client(_Res('{"data": null}')))
@@ -391,10 +412,69 @@ class StoresTest(unittest.TestCase):
         with self.assertRaises(CollectError):
             stores.fetch_all(c, log=lambda *a: None)
 
-    def run_main(self, argv, client):
-        with mock.patch.object(stores, "Client", return_value=client), \
+    def run_main(self, argv, client, sidos=("서울",)):
+        out = Path(argv[argv.index("--out") + 1])
+        with mock.patch.object(stores, "Client", return_value=client), mock.patch.object(stores, "SIDOS", sidos), \
                 mock.patch.dict("os.environ", {"JUSO_API_KEY": ""}), redirect_stdout(io.StringIO()) as buf:
-            return stores.main(argv), buf.getvalue()
+            return stores.main([*argv, "--state-dir", str(out.parent / "state")]), buf.getvalue()
+
+    def sido_client(self, counts, blocked=(), national=None):
+        """counts: 시·도별 판매점 수. blocked에 든 시·도는 시간 초과."""
+        asked = []
+
+        def routes(path, params):
+            sido, page = params["srchCtpvNm"], params["pageNum"]
+            asked.append((sido, page))
+            if sido in blocked:
+                return BlockedError("응답 시간 초과", timeout=True)
+            total = counts[sido] if sido else (sum(counts.values()) if national is None else national)
+            n = max(0, min(10, total - (page - 1) * 10))
+            return {"data": {"total": total, "list": [store_row(ltShpId=f"{sido}-{page}-{i}") for i in range(n)]}}
+
+        c = RoutedClient(routes)
+        c.asked = asked
+        return c
+
+    def test_blocked_midway_resumes_with_remaining_sidos(self):
+        counts = {"서울": 23, "부산": 12, "제주": 5}
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "stores.json"
+            argv = ["--out", str(out)]
+            code, log = self.run_main(argv, self.sido_client(counts, blocked=("부산",)), tuple(counts))
+            self.assertEqual(code, dhlottery.EXIT_BLOCKED_TODAY)
+            self.assertFalse(out.exists())
+            self.assertIn("1/3개는 저장해 두었다", log)
+            self.assertTrue(StoresState(Path(d) / "state").pending())
+
+            again = self.sido_client(counts)
+            code, log = self.run_main(argv, again, tuple(counts))
+            self.assertEqual(code, 0)
+            self.assertNotIn("서울", [s for s, _ in again.asked])
+            self.assertEqual(json.loads(out.read_text(encoding="utf-8"))["total"], 40)
+            self.assertFalse((Path(d) / "state").exists())
+
+    def test_sido_sum_must_match_national_total(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "stores.json"
+            code, log = self.run_main(["--out", str(out)], self.sido_client({"서울": 20, "부산": 20}, national=60),
+                                      ("서울", "부산"))
+            self.assertEqual(code, 3)
+            self.assertIn("전국 total 60과 다르다", log)
+            self.assertFalse(out.exists())
+            code, log = self.run_main(["--out", str(out)], self.sido_client({"서울": 20, "부산": 0}), ("서울", "부산"))
+            self.assertEqual(code, 3)
+            self.assertIn("부산 판매점이 0곳", log)
+
+    def test_old_state_is_thrown_away(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "state"
+            old = StoresState(root, datetime(2026, 11, 1, 3, tzinfo=KST))
+            self.assertFalse(old.begin())
+            old.save("서울", [])
+            new = StoresState(root, datetime(2026, 12, 27, 3, tzinfo=KST))
+            self.assertFalse(new.pending())
+            self.assertFalse(new.begin())
+            self.assertFalse(new.has("서울"))
 
     def test_failure_keeps_last_week_file(self):
         with tempfile.TemporaryDirectory() as d:
@@ -436,6 +516,58 @@ class StoresTest(unittest.TestCase):
     def test_sample_cannot_overwrite_stores_json(self):
         with redirect_stdout(io.StringIO()), mock.patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit):
             stores.main(["--sido", "서울", "--sigungu", "서초구", "--out", "out/stores.json"])
+
+
+class StoresDueTest(unittest.TestCase):
+    def at(self, *a):
+        return datetime(*a, tzinfo=KST)
+
+    def test_first_sunday(self):
+        self.assertEqual(stores_due.first_sunday(2027, 1), self.at(2027, 1, 3, 3))
+        self.assertEqual(stores_due.first_sunday(2026, 11), self.at(2026, 11, 1, 3))
+        self.assertEqual(stores_due.first_sunday(2026, 12), self.at(2026, 12, 6, 3))
+
+    def test_once_a_month(self):
+        nov, jan = "2026-11-26T14:35:02+09:00", "2027-01-03T05:10:00+09:00"
+        self.assertTrue(stores_due.due(nov, False, self.at(2027, 1, 3, 3))[0])
+        self.assertTrue(stores_due.due(None, False, self.at(2027, 1, 3, 3))[0])
+        self.assertFalse(stores_due.due(jan, False, self.at(2027, 1, 10, 3))[0])
+        self.assertFalse(stores_due.due(jan, False, self.at(2027, 2, 6, 23))[0])
+        self.assertTrue(stores_due.due(jan, False, self.at(2027, 2, 7, 3))[0])
+
+    def test_pending_is_resumed_on_any_run(self):
+        self.assertTrue(stores_due.due("2027-01-03T05:10:00+09:00", True, self.at(2027, 1, 10, 3))[0])
+
+
+class NoticeTest(unittest.TestCase):
+    PUBLIC = {"minAppVersion": "1.0.0", "noticeMessage": None}
+    NOW = datetime(2026, 12, 27, 20, tzinfo=KST)
+
+    def test_stale_only_after_24h(self):
+        for generated, want in (("2026-12-19T18:00:10+09:00", notice.STALE_NOTICE), (None, notice.STALE_NOTICE),
+                                ("2026-12-26T19:59:00+09:00", notice.STALE_NOTICE),
+                                ("2026-12-26T20:01:00+09:00", None)):
+            with self.subTest(generated=generated):
+                self.assertEqual(notice.build_config(self.PUBLIC, generated, self.NOW)["noticeMessage"], want)
+        self.assertIsNone(self.PUBLIC["noticeMessage"])
+
+    def test_manual_notice_wins(self):
+        public = {**self.PUBLIC, "noticeMessage": "점검 안내"}
+        self.assertEqual(notice.build_config(public, None, self.NOW)["noticeMessage"], "점검 안내")
+
+    def test_main_sets_then_clears(self):
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(io.StringIO()):
+            pages, public = Path(d) / "pages", Path(d) / "public.json"
+            pages.mkdir()
+            public.write_text(json.dumps(self.PUBLIC), encoding="utf-8")
+
+            def run(generated):
+                (pages / "rounds_latest.json").write_text(json.dumps({"generatedAt": generated}), encoding="utf-8")
+                self.assertEqual(notice.main(["--pages", str(pages), "--public", str(public)]), 0)
+                return json.loads((pages / "config.json").read_text(encoding="utf-8"))["noticeMessage"]
+
+            self.assertEqual(run("2026-01-01T09:00:00+09:00"), notice.STALE_NOTICE)
+            self.assertIsNone(run(datetime.now(KST).isoformat()))
 
 
 class RoundsTest(unittest.TestCase):

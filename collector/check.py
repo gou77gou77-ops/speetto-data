@@ -4,7 +4,8 @@
     python -m collector.check --target rounds
     python -m collector.check --target stores
 
-정상이면 0, 접속할 수 없으면 2(원인을 "접속 차단"으로 로그에 남김), 응답 형식이 바뀌었으면 3.
+정상이면 0, 접속할 수 없으면 2(원인을 "접속 차단"으로 로그에 남김), 응답 형식이 바뀌었으면 3,
+3번 연속 시간 초과면 6(이 IP가 막힌 것으로 보고 그날은 다시 시도하지 않는다).
 이 단계는 파일을 읽거나 쓰지 않는다.
 """
 
@@ -14,8 +15,10 @@ import argparse
 import os
 import sys
 
-from .dhlottery import BASE_URL, BlockedError, Client, FormatChangedError, user_agent_summary
+from .dhlottery import BASE_URL, EXIT_BLOCKED_TODAY, BlockedError, Client, FormatChangedError, user_agent_summary
 from .output import gh_error
+
+CHECK_TIMEOUT_TRIES = 3  # 접속 확인에서 시간 초과를 몇 번 연속 보면 그날을 끝낼지
 
 TARGETS = {
     "rounds": ("/st/selectPblcnDsctn.do",
@@ -41,6 +44,11 @@ def check(target: str, client: Client) -> int:
     try:
         doc = client.get_json(path, params)
     except BlockedError as e:
+        if e.timeout:
+            gh_error("접속 차단(오늘은 중단)",
+                     f"접속 확인에서 {CHECK_TIMEOUT_TRIES}번 연속 시간 초과: {e}. 이 IP가 막힌 것으로 보고 "
+                     "오늘은 다시 시도하지 않습니다. 기존 JSON은 바꾸지 않았습니다.")
+            return EXIT_BLOCKED_TODAY
         hint = ""
         if os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted":
             hint = " GitHub 러너는 해외 IP입니다. 계속 막히면 docs/github-setup.md 10절(self-hosted runner)을 보세요."
@@ -61,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="동행복권 접속 확인")
     ap.add_argument("--target", choices=sorted(TARGETS), default="rounds")
     args = ap.parse_args(argv)
-    return check(args.target, Client(retries=2))
+    return check(args.target, Client(kind=args.target, retries=2, timeout_retries=CHECK_TIMEOUT_TRIES - 1))
 
 
 if __name__ == "__main__":

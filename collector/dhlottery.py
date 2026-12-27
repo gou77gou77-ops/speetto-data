@@ -14,13 +14,19 @@ from typing import Any, Callable, Mapping
 from .output import log as log_line
 
 BASE_URL = "https://www.dhlottery.co.kr"
-GITHUB_INTERVAL = 3.0  # 초. GitHub 러너(해외 IP)에서 요청 사이 간격
-LOCAL_INTERVAL = 1.0  # 초. 내 PC(self-hosted·로컬)에서 요청 사이 간격. 1초보다 짧게 하지 않는다
+# 요청 사이 간격(초). 코드 기본값이 기준이다(환경 변수가 없어도 이 값으로 돈다).
+# 2026-12-20 작업 스케줄러에 COLLECTOR_INTERVAL이 안 들어가 1초 간격으로 판매점 1,450번을 요청했고 집 IP가 막혔다.
+INTERVALS = {"rounds": 3.0, "stores": 5.0}
+MIN_INTERVAL = 1.0  # COLLECTOR_INTERVAL로 바꿔도 이보다 짧으면 실행을 거부한다
 TIMEOUT = 20
 TIMEOUT_PAUSE = 60.0  # 응답 시간 초과 뒤 쉬는 시간(초)
 TIMEOUT_RETRIES = 3  # 시간 초과 뒤 같은 요청을 다시 하는 최대 횟수
 
 BLOCK_STATUS = {401, 403, 407, 429, 451}
+
+# 시간 초과가 계속되면(이 IP가 막힌 것으로 본다) 이 종료 코드로 끝내고, 그날은 다시 시도하지 않는다.
+# 막힌 IP로 같은 날 거듭 접속하면 차단이 길어진다(2026-12-20 집 IP 차단).
+EXIT_BLOCKED_TODAY = 6  # 4는 rounds의 "stores.json 없음"
 
 
 class CollectError(Exception):
@@ -54,19 +60,24 @@ def user_agent_summary() -> str:
     return f"{UA_BASE}; 연락처 {'설정됨' if has else '없음'})"
 
 
-def default_interval(env: Mapping[str, str] | None = None) -> float:
-    """COLLECTOR_INTERVAL(초)이 있으면 그 값, 없으면 GitHub 러너 3초 / 내 PC 1초."""
+def interval_for(kind: str, env: Mapping[str, str] | None = None) -> tuple[float, str]:
+    """(요청 간격 초, 출처). 기본은 코드 값(rounds 3초, stores 5초).
+
+    COLLECTOR_INTERVAL이 있으면 그 값을 쓰되, 숫자가 아니거나 1초보다 짧으면 ValueError(실행 거부).
+    """
+    if kind not in INTERVALS:
+        raise ValueError(f"알 수 없는 수집 종류: {kind!r}")
     env = os.environ if env is None else env
     raw = env.get("COLLECTOR_INTERVAL", "").strip()
-    if raw:
-        try:
-            value = float(raw)
-        except ValueError:
-            raise ValueError(f"COLLECTOR_INTERVAL={raw!r}은 숫자가 아니다") from None
-        if value < LOCAL_INTERVAL:
-            raise ValueError(f"COLLECTOR_INTERVAL은 {LOCAL_INTERVAL:g}초 이상이어야 한다 (지금 {raw})")
-        return value
-    return GITHUB_INTERVAL if env.get("RUNNER_ENVIRONMENT") == "github-hosted" else LOCAL_INTERVAL
+    if not raw:
+        return INTERVALS[kind], "코드 기본값"
+    try:
+        value = float(raw)
+    except ValueError:
+        raise ValueError(f"COLLECTOR_INTERVAL={raw!r}은 숫자가 아니다") from None
+    if not value >= MIN_INTERVAL:
+        raise ValueError(f"COLLECTOR_INTERVAL은 {MIN_INTERVAL:g}초 이상이어야 한다 (지금 {raw})")
+    return value, "COLLECTOR_INTERVAL"
 
 
 def _is_timeout(e: BaseException) -> bool:
@@ -99,6 +110,7 @@ class Client:
     def __init__(
         self,
         base_url: str = BASE_URL,
+        kind: str = "rounds",
         min_interval: float | None = None,
         retries: int = 3,
         timeout_retries: int = TIMEOUT_RETRIES,
@@ -109,7 +121,7 @@ class Client:
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.base_url = base_url
-        self.min_interval = default_interval() if min_interval is None else min_interval
+        self.min_interval = interval_for(kind)[0] if min_interval is None else min_interval
         self.retries = retries
         self.timeout_retries = timeout_retries
         self.timeout_pause = timeout_pause

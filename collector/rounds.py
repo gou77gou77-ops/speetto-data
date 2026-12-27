@@ -23,7 +23,7 @@ from typing import Any
 
 from . import history
 from .contract import ContractError, validate_rounds
-from .dhlottery import BlockedError, Client, CollectError, FormatChangedError, user_agent_summary
+from .dhlottery import EXIT_BLOCKED_TODAY, BlockedError, Client, CollectError, FormatChangedError, user_agent_summary
 from .geo import distance_m, road_key, valid_coord
 from .juso import Geocoder
 from .output import elapsed, gh_error, gh_warning, log, now_kst, read_json, write_json_atomic
@@ -302,14 +302,14 @@ def main(argv: list[str] | None = None) -> int:
     if prev is None:
         log("지난 rounds_latest.json 없음: 모든 회차를 받는다")
 
-    client = Client()
+    client = Client(kind="rounds")
     log(f"User-Agent: {user_agent_summary()}, 요청 간격 {client.min_interval:g}초")
     start = time.monotonic()
     try:
         doc = collect(client, stores_doc["stores"], geocoder, prev=prev)
     except BlockedError as e:
         gh_error("접속 차단", f"회차 수집 중 동행복권 접속 실패({client.request_count}번째 요청): {e}. {out}은 바꾸지 않았습니다")
-        return 2
+        return EXIT_BLOCKED_TODAY if e.timeout else 2
     except (CollectError, ValueError) as e:
         gh_error("회차 수집 실패", f"{e}. {out}은 바꾸지 않았습니다")
         return 3

@@ -1,0 +1,48 @@
+name: notice
+
+# 회차 데이터가 24시간 넘게 멈추면 config.json의 noticeMessage에 지연 안내를 넣고, 복구되면 지운다.
+# GitHub 안의 파일만 읽고 쓴다. 동행복권에는 요청하지 않는다. 내 PC가 꺼져 있거나 작업을 꺼 둬도 돈다.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write # gh-pages에 push
+
+concurrency:
+  group: publish-gh-pages
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  notice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: out
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: python -m collector.notice --pages out
+
+      - name: gh-pages에 올리기
+        working-directory: out
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add config.json
+          if git diff --cached --quiet; then echo "바뀐 것 없음"; exit 0; fi
+          git commit -m "notice $(date -u +%Y-%m-%dT%H:%MZ)"
+          # 그사이 내 PC가 먼저 올렸으면 실패한다. 다음 시간에 새 자료로 다시 판단한다
+          git push origin gh-pages
